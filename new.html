@@ -2,394 +2,2251 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Kanji Master Pro | JLPT Prep</title>
+
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0,
+        maximum-scale=1.0, user-scalable=no">
+
+    <title>Master Kanji N5-N4</title>
+
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- Tailwind -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
     <style>
-        :root {
-            --primary: #6366f1;
-            --success: #22c55e;
-            --danger: #ef4444;
-        }
-        body { 
-            font-family: 'Plus Jakarta Sans', sans-serif; 
-            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;800&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #fcfcfd;
             color: #1e293b;
-            min-height: 100vh;
             -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
         }
 
-        /* Smooth Transitions */
-        .fade-enter { opacity: 0; transform: translateY(10px); }
-        .fade-exit { opacity: 1; transform: translateY(0); }
-        .transition-all-custom { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-
-        /* Card Glassmorphism */
-        .glass-card {
-            background: rgba(255, 255, 255, 0.8);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.5);
+        .perspective-1000 {
+            perspective: 1000px;
         }
 
-        /* Button Effects */
-        .option-btn {
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            position: relative;
-            overflow: hidden;
-        }
-        .option-btn:active { transform: scale(0.98); }
-        
-        .option-correct { 
-            background-color: #dcfce7 !important; 
-            border-color: #22c55e !important; 
-            color: #15803d !important;
-            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.2);
-        }
-        
-        .option-wrong { 
-            background-color: #fee2e2 !important; 
-            border-color: #ef4444 !important; 
-            color: #b91c1c !important;
-            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+        .preserve-3d {
+            transform-style: preserve-3d;
         }
 
-        /* Progress Dots */
-        .num-dot {
-            min-width: 36px;
-            height: 36px;
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        .card-inner {
+            transition:
+                transform .6s cubic-bezier(.4,0,.2,1);
+        }
+
+        .shadow-premium {
+            box-shadow:
+                0 15px 35px -10px rgba(0,0,0,.05);
+        }
+
+        .active-part {
+            background: #fef2f2;
+            color: #ef4444;
+            border-left: 4px solid #ef4444;
+        }
+
+        .dropdown-content {
+            transform-origin: top;
+            transition: all .3s cubic-bezier(.4,0,.2,1);
+        }
+
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+
+        @keyframes shuffle-pop {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform:
+                    scale(1.05)
+                    rotate(2deg);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .animate-shuffle {
+            animation: shuffle-pop .4s ease-out;
+        }
+
+        .mastered {
+            background: #f0fdf4 !important;
+            border-color: #bbf7d0 !important;
+        }
+
+        .mastered-badge {
+            display: inline-flex;
+        }
+
+        .not-mastered-badge {
+            display: none;
+        }
+
+        #app {
+            display: none;
+        }
+
+        #loadingScreen {
             display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 12px;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.3s ease;
         }
-        .dot-active {
-            box-shadow: 0 0 0 2px white, 0 0 0 4px var(--primary);
-            transform: translateY(-2px);
-        }
-
-        /* Custom Scrollbar */
-        .no-scrollbar::-webkit-scrollbar { display: none; }
-        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-        @keyframes bounce-subtle {
-            0%, 100% { transform: translateY(0); }
-            50% { transform: translateY(-5px); }
-        }
-        .animate-correct { animation: bounce-subtle 0.5s ease; }
     </style>
 </head>
-<body class="flex flex-col items-center">
 
-    <header class="w-full max-w-md sticky top-0 z-[100] px-6 py-4 flex justify-between items-center bg-white/70 backdrop-blur-md border-b border-slate-200/50">
-        <div class="flex flex-col">
-            <span class="text-[10px] font-bold text-indigo-500 uppercase tracking-[0.2em]">JLPT Level N5-N4</span>
-            <div class="relative">
-                <button onclick="toggleDropdown(event)" class="flex items-center gap-2 text-xl font-extrabold text-slate-900 group">
-                    <span id="currentPartTitle">Bagian 1</span>
-                    <svg class="transition-transform duration-300 group-focus:rotate-180" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+<body class="min-h-screen">
+
+<!-- ========================================================= -->
+<!-- LOADING -->
+<!-- ========================================================= -->
+
+<div id="loadingScreen"
+     class="min-h-screen items-center justify-center">
+
+    <div class="text-center">
+        <div class="w-12 h-12
+                    border-4 border-slate-200
+                    border-t-red-500
+                    rounded-full animate-spin
+                    mx-auto mb-4">
+        </div>
+
+        <p class="text-sm font-bold text-slate-500">
+            Memuat aplikasi...
+        </p>
+    </div>
+
+</div>
+
+
+<!-- ========================================================= -->
+<!-- LOGIN / REGISTER -->
+<!-- ========================================================= -->
+
+<div id="authScreen"
+     class="hidden min-h-screen
+            items-center justify-center
+            px-6 py-10">
+
+    <div class="w-full max-w-md">
+
+        <div class="text-center mb-10">
+
+            <div class="w-16 h-16
+                        bg-red-500
+                        text-white
+                        rounded-3xl
+                        flex items-center justify-center
+                        text-3xl font-black
+                        mx-auto mb-5
+                        shadow-lg shadow-red-100">
+
+                漢
+
+            </div>
+
+            <h1 class="text-2xl font-black text-slate-900">
+                Master Kanji
+            </h1>
+
+            <p class="text-sm text-slate-400 mt-2">
+                Simpan progres hafalanmu
+            </p>
+
+        </div>
+
+
+        <div class="bg-white
+                    rounded-[2rem]
+                    border border-slate-100
+                    shadow-premium
+                    p-7">
+
+            <div class="flex bg-slate-100
+                        rounded-2xl p-1 mb-6">
+
+                <button id="loginTab"
+                        onclick="showLogin()"
+                        class="flex-1 py-3
+                               rounded-xl
+                               bg-white
+                               text-slate-900
+                               font-bold text-sm
+                               shadow-sm">
+
+                    Login
+
                 </button>
-                
-                <div id="partDropdown" class="absolute top-full left-0 mt-3 w-64 bg-white rounded-3xl shadow-2xl border border-slate-100 hidden overflow-hidden transform origin-top transition-all duration-300 scale-95 opacity-0">
-                    <div class="p-2 max-h-[60vh] overflow-y-auto no-scrollbar" id="dropdownList"></div>
+
+                <button id="registerTab"
+                        onclick="showRegister()"
+                        class="flex-1 py-3
+                               rounded-xl
+                               text-slate-400
+                               font-bold text-sm">
+
+                    Daftar
+
+                </button>
+
+            </div>
+
+
+            <div id="authMessage"
+                 class="hidden mb-4
+                        p-3 rounded-xl
+                        text-xs font-bold">
+            </div>
+
+
+            <form id="authForm"
+                  onsubmit="handleAuth(event)">
+
+                <div class="mb-4">
+
+                    <label class="block
+                                  text-xs
+                                  font-black
+                                  text-slate-500
+                                  mb-2">
+
+                        Email
+
+                    </label>
+
+                    <input id="emailInput"
+                           type="email"
+                           required
+                           autocomplete="email"
+                           placeholder="email@example.com"
+                           class="w-full px-4 py-4
+                                  rounded-2xl
+                                  border border-slate-200
+                                  outline-none
+                                  focus:border-red-400
+                                  text-sm">
+
                 </div>
-            </div>
+
+
+                <div class="mb-6">
+
+                    <label class="block
+                                  text-xs
+                                  font-black
+                                  text-slate-500
+                                  mb-2">
+
+                        Password
+
+                    </label>
+
+                    <input id="passwordInput"
+                           type="password"
+                           required
+                           minlength="6"
+                           autocomplete="current-password"
+                           placeholder="Minimal 6 karakter"
+                           class="w-full px-4 py-4
+                                  rounded-2xl
+                                  border border-slate-200
+                                  outline-none
+                                  focus:border-red-400
+                                  text-sm">
+
+                </div>
+
+
+                <button id="authButton"
+                        type="submit"
+                        class="w-full py-4
+                               bg-red-500
+                               text-white
+                               rounded-2xl
+                               font-black
+                               shadow-lg
+                               shadow-red-100
+                               active:scale-95
+                               transition">
+
+                    Login
+
+                </button>
+
+            </form>
+
         </div>
-        
-        <div class="flex items-center gap-3">
-            <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-100">
-                <span class="animate-pulse">❤️</span>
-                <span id="livesText" class="text-sm font-black text-slate-700">10</span>
+
+    </div>
+
+</div>
+
+
+<!-- ========================================================= -->
+<!-- APP -->
+<!-- ========================================================= -->
+
+<div id="app"
+     class="flex flex-col items-center min-h-screen">
+
+
+    <!-- HEADER -->
+
+    <header class="w-full max-w-md
+                   sticky top-0
+                   bg-[#fcfcfd]/90
+                   backdrop-blur-md
+                   z-50
+                   border-b border-slate-100">
+
+        <div class="flex justify-between
+                    items-center
+                    px-6 py-4">
+
+            <div class="flex flex-col relative">
+
+                <h1 class="text-[10px]
+                           font-black
+                           text-slate-400
+                           uppercase
+                           tracking-[0.2em]
+                           mb-1">
+
+                    Master Kanji
+
+                </h1>
+
+
+                <button onclick="toggleDropdown(event)"
+                        id="dropdownBtn"
+                        class="flex items-center
+                               gap-2 text-lg
+                               font-extrabold
+                               text-slate-900">
+
+                    <span id="currentPartTitle">
+                        Bagian 1
+                    </span>
+
+                    <div class="w-5 h-5
+                                flex items-center
+                                justify-center
+                                rounded-full
+                                bg-slate-100">
+
+                        <svg id="dropdownArrow"
+                             width="14"
+                             height="14"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="3">
+
+                            <path d="m6 9 6 6 6-6"/>
+
+                        </svg>
+
+                    </div>
+
+                </button>
+
+
+                <div id="partDropdown"
+                     class="absolute
+                            top-full left-0 mt-3
+                            w-56
+                            bg-white
+                            rounded-3xl
+                            shadow-2xl
+                            border border-slate-50
+                            hidden
+                            opacity-0
+                            -translate-y-4
+                            dropdown-content
+                            overflow-hidden
+                            z-[60]">
+
+                    <div class="p-2
+                                max-h-[400px]
+                                overflow-y-auto
+                                custom-scroll"
+                         id="dropdownList">
+                    </div>
+
+                </div>
+
             </div>
+
+
+            <div class="flex items-center gap-2">
+
+                <!-- USER -->
+
+                <button onclick="logout()"
+                        class="px-3 py-2
+                               rounded-xl
+                               bg-slate-100
+                               text-[9px]
+                               font-black
+                               text-slate-500">
+
+                    Keluar
+
+                </button>
+
+
+                <!-- PREVIEW -->
+
+                <button onclick="togglePreview()"
+                        class="w-11 h-11
+                               flex items-center
+                               justify-center
+                               bg-white
+                               border border-slate-200
+                               rounded-2xl
+                               shadow-sm">
+
+                    <svg width="20"
+                         height="20"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2.5">
+
+                        <rect x="3" y="3"
+                              width="7" height="7"/>
+
+                        <rect x="14" y="3"
+                              width="7" height="7"/>
+
+                        <rect x="14" y="14"
+                              width="7" height="7"/>
+
+                        <rect x="3" y="14"
+                              width="7" height="7"/>
+
+                    </svg>
+
+                </button>
+
+            </div>
+
         </div>
+
     </header>
 
-    <main class="w-full max-w-md px-6 pt-6 pb-32">
-        <div class="flex gap-3 overflow-x-auto py-2 mb-8 no-scrollbar" id="numberGrid"></div>
 
-        <div id="questionCard" class="glass-card rounded-[3rem] p-12 flex flex-col items-center mb-8 shadow-2xl shadow-indigo-100/50 border border-white relative overflow-hidden">
-            <div class="absolute top-0 left-0 w-full h-1 bg-slate-100">
-                <div id="progressBar" class="h-full bg-indigo-500 transition-all duration-500" style="width: 0%"></div>
-            </div>
-            
-            <div id="kanjiQuestion" class="text-8xl font-black text-slate-800 tracking-tighter transition-all duration-300">?</div>
-            <div id="statusBadge" class="mt-8 px-6 py-2 rounded-full bg-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-widest transition-colors duration-300">
-                Menunggu Jawaban
-            </div>
-        </div>
+    <!-- MAIN -->
 
-        <div id="optionsContainer" class="grid gap-3"></div>
+    <main class="w-full max-w-md
+                 px-6 pb-20 pt-8"
+          onclick="closeDropdown()">
 
-        <div id="explanationArea" class="hidden mt-6 overflow-hidden">
-            <div class="bg-slate-900 rounded-[2.5rem] p-8 text-white shadow-xl transform transition-all duration-500 translate-y-4">
-                <div class="flex items-center gap-3 mb-4">
-                    <div class="h-8 w-8 bg-indigo-500 rounded-full flex items-center justify-center text-xs font-bold">i</div>
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Penjelasan</span>
+
+        <!-- PROGRESS -->
+
+        <div class="mb-8 px-1">
+
+            <div class="flex
+                        justify-between
+                        items-end mb-3">
+
+                <div>
+
+                    <span id="counterText"
+                          class="text-xs
+                                 font-black
+                                 text-slate-900">
+
+                        0 / 0
+
+                    </span>
+
+                    <span class="block
+                                 text-[8px]
+                                 font-bold
+                                 text-slate-400
+                                 uppercase
+                                 mt-1">
+
+                        Hafalan Bagian Ini
+
+                    </span>
+
                 </div>
-                <p id="explanationText" class="text-sm text-slate-300 leading-relaxed font-medium"></p>
+
+
+                <span id="percentageText"
+                      class="text-[10px]
+                             font-black
+                             text-red-500
+                             bg-red-50
+                             px-2 py-1
+                             rounded-md">
+
+                    0%
+
+                </span>
+
             </div>
+
+
+            <div class="h-1.5
+                        bg-slate-100
+                        rounded-full
+                        overflow-hidden">
+
+                <div id="progressBar"
+                     class="h-full
+                            bg-red-500
+                            transition-all duration-700"
+                     style="width:0%">
+                </div>
+
+            </div>
+
         </div>
+
+
+        <!-- FLASHCARD -->
+
+        <div id="flashcard"
+             class="perspective-1000
+                    w-full
+                    aspect-[4/4.8]
+                    cursor-pointer"
+             onclick="flipCard()">
+
+            <div id="cardInner"
+                 class="card-inner
+                        relative
+                        w-full h-full
+                        preserve-3d">
+
+
+                <!-- DEPAN -->
+
+                <div class="absolute inset-0
+                            backface-hidden
+                            bg-white
+                            rounded-[3rem]
+                            shadow-premium
+                            border border-slate-50
+                            flex flex-col
+                            items-center
+                            justify-center
+                            p-8 text-center">
+
+                    <div id="kanjiDisplay"
+                         class="text-6xl
+                                text-slate-900
+                                tracking-tighter">
+
+                        ...
+
+                    </div>
+
+
+                    <div class="absolute
+                                bottom-10
+                                flex flex-col
+                                items-center">
+
+                        <div class="w-1 h-1
+                                    bg-red-500
+                                    rounded-full
+                                    mb-2">
+                        </div>
+
+                        <span class="text-[9px]
+                                     font-bold
+                                     text-slate-300
+                                     uppercase
+                                     tracking-[0.3em]">
+
+                            Lihat Arti
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- BELAKANG -->
+
+                <div class="absolute inset-0
+                            backface-hidden
+                            bg-white
+                            rounded-[3rem]
+                            shadow-premium
+                            border-4
+                            border-red-50
+                            rotate-y-180
+                            flex flex-col
+                            items-center
+                            justify-center
+                            p-8 text-center">
+
+                    <div id="readingDisplay"
+                         class="text-3xl
+                                font-black
+                                text-red-500
+                                mb-3">
+
+                        ...
+
+                    </div>
+
+                    <div id="meaningDisplay"
+                         class="text-2xl
+                                font-semibold
+                                text-slate-600
+                                leading-tight">
+
+                        ...
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CONTROLS -->
+
+        <div class="mt-8
+                    flex
+                    items-center
+                    justify-between
+                    px-2">
+
+
+            <button onclick="prevCard()"
+                    class="w-14 h-14
+                           flex items-center
+                           justify-center
+                           bg-white
+                           border border-slate-100
+                           rounded-[1.5rem]
+                           shadow-sm">
+
+                ←
+
+            </button>
+
+
+            <!-- MASTERED -->
+
+            <button id="masteredButton"
+                    onclick="toggleMastered(event)"
+                    class="flex-1
+                           mx-3
+                           h-14
+                           bg-slate-900
+                           text-white
+                           rounded-[1.5rem]
+                           font-black
+                           text-sm
+                           active:scale-95
+                           transition">
+
+                ✓ Sudah Hafal
+
+            </button>
+
+
+            <button onclick="nextCard()"
+                    class="w-14 h-14
+                           flex items-center
+                           justify-center
+                           bg-red-500
+                           text-white
+                           rounded-[1.5rem]
+                           shadow-lg">
+
+                →
+
+            </button>
+
+        </div>
+
+
+        <!-- TOTAL PROGRESS -->
+
+        <div class="mt-6
+                    bg-white
+                    border border-slate-100
+                    rounded-3xl
+                    p-5">
+
+            <div class="flex
+                        justify-between
+                        items-center">
+
+                <div>
+
+                    <p class="text-xs
+                              font-black
+                              text-slate-900">
+
+                        Total Hafalan
+
+                    </p>
+
+                    <p class="text-[9px]
+                              text-slate-400
+                              mt-1">
+
+                        Semua bagian
+
+                    </p>
+
+                </div>
+
+
+                <div id="totalProgressText"
+                     class="text-lg
+                            font-black
+                            text-red-500">
+
+                    0%
+
+                </div>
+
+            </div>
+
+
+            <div class="mt-3
+                        h-2
+                        bg-slate-100
+                        rounded-full
+                        overflow-hidden">
+
+                <div id="totalProgressBar"
+                     class="h-full
+                            bg-red-500
+                            transition-all">
+
+                </div>
+
+            </div>
+
+        </div>
+
     </main>
 
-    <nav class="fixed bottom-6 w-[calc(100%-3rem)] max-w-md bg-slate-900/90 backdrop-blur-2xl rounded-[2.5rem] p-3 flex justify-between items-center gap-3 z-[100] shadow-2xl">
-        <button onclick="prevQuestion()" class="p-4 bg-white/10 hover:bg-white/20 text-white rounded-[1.8rem] transition-all">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
-        </button>
-        
-        <button onclick="nextQuestion()" class="flex-1 py-4 bg-indigo-500 hover:bg-indigo-400 text-white rounded-[1.8rem] font-bold text-sm shadow-lg shadow-indigo-500/30 transition-all flex justify-center items-center gap-2">
-            <span>Soal Berikutnya</span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
-        </button>
-    </nav>
+</div>
 
-    <script>
-        // Data dipertahankan dari versi sebelumnya namun dioptimalkan strukturnya
-        const allData = {
-            1: [
-                {k:"名前", r:"なまえ (namae)", m:"Nama", e:"Gabungan 名 (Nama) + 前 (Depan)."},
-                {k:"指名", r:"しめい (shimei)", m:"Penunjukan", e:"Menunjuk seseorang dengan namanya."},
-                {k:"前", r:"まえ (mae)", m:"Depan / Sebelum", e:"Bisa berarti lokasi di depan atau waktu sebelum."},
-                {k:"午前", r:"ごぜん (gozen)", m:"Pagi / AM", e:"Waktu sebelum tengah hari (Go)."},
-                {k:"国", r:"くに (kuni)", m:"Negara", e:"Kanji yang menggambarkan raja di dalam batas wilayah."},
-                {k:"外国", r:"がいこく (gaikoku)", m:"Luar Negeri", e:"Negara (Kuni) yang berada di luar (Gai)."},
-                {k:"私", r:"わたし (watashi)", m:"Saya", e:"Bentuk formal/standar kata ganti pertama."},
-                {k:"父", r:"ちち (chichi)", m:"Ayah (Sendiri)", e:"Digunakan saat menceritakan ayah sendiri ke orang lain."},
-                {k:"お父さん", r:"おとうさん (otousan)", m:"Ayah (Hormat)", e:"Panggilan langsung atau untuk ayah orang lain."},
-                {k:"母", r:"はは (haha)", m:"Ibu (Sendiri)", e:"Digunakan untuk menyebut ibu sendiri ke pihak luar."},
-                {k:"お母さん", r:"おかあさん (okaasan)", m:"Ibu (Hormat)", e:"Panggilan akrab atau untuk ibu orang lain."},
-                {k:"子供", r:"こども (kodomo)", m:"Anak-anak", e:"Kombinasi kanji Anak dan Jamak."},
-                {k:"男の子", r:"おとこのこ (otoko no ko)", m:"Anak Laki-laki", e:"Anak yang berjenis kelamin pria."},
-                {k:"女の子", r:"おんなのこ (onna no ko)", m:"Anak Perempuan", e:"Anak yang berjenis kelamin wanita."},
-                {k:"日本", r:"にほん (nihon)", m:"Jepang", e:"Asal mula matahari terbit."},
-                {k:"毎日", r:"まいにち (mainichi)", m:"Setiap Hari", e:"Kegiatan yang dilakukan rutin tiap hari."},
-                {k:"今日", r:"きょう (kyou)", m:"Hari Ini", e:"Bacaan khusus (Ateji) untuk hari sekarang."},
-                {k:"明日", r:"あした (ashita)", m:"Besok", e:"Satu hari setelah hari ini."},
-                {k:"昨日", r:"きのう (kinou)", m:"Kemarin", e:"Satu hari sebelum hari ini."},
-                {k:"誕生日", r:"たんじょうび (tanjoubi)", m:"Hari Lahir", e:"Hari dimana seseorang dilahirkan."},
-                {k:"本", r:"ほん (hon)", m:"Buku / Asal", e:"Juga digunakan sebagai kata bantu benda panjang."},
-                {k:"水曜日", r:"すいようび (suiyoubi)", m:"Hari Rabu", e:"Hari dengan elemen Air."},
-                {k:"食べます", r:"たべます (tabemasu)", m:"Makan", e:"Kata kerja dasar untuk mengonsumsi makanan."},
-                {k:"食堂", r:"しょくどう (shokudou)", m:"Kantin", e:"Tempat luas untuk makan."},
-                {k:"飲み物", r:"のみもの (nomimono)", m:"Minuman", e:"Benda untuk diminum."},
-                {k:"魚", r:"さかな (sakana)", m:"Ikan", e:"Makhluk hidup di air."},
-                {k:"肉", r:"にく (niku)", m:"Daging", e:"Bisa daging sapi, ayam, atau babi."},
-                {k:"牛肉", r:"ぎゅうにく (gyuuniku)", m:"Daging Sapi", e:"Daging dari hewan sapi."},
-                {k:"豚肉", r:"ぶたにく (butaniku)", m:"Daging Babi", e:"Daging dari hewan babi."},
-                {k:"家", r:"いえ (ie)", m:"Rumah", e:"Tempat tinggal fisik."},
-                {k:"家族", r:"かぞく (kazoku)", m:"Keluarga", e:"Anggota yang tinggal dalam satu rumah."},
-                {k:"新しい", r:"あたらしい (atarashii)", m:"Baru", e:"Lawan kata dari Furui (Lama)."},
-                {k:"広い", r:"ひろい (hiroi)", m:"Luas", e:"Deskripsi ruangan atau lapangan lebar."},
-                {k:"古い", r:"ふるい (furui)", m:"Tua / Lama", e:"Hanya untuk benda, bukan orang."},
-                {k:"上手", r:"じょうず (jouzu)", m:"Mahir", e:"Pintar melakukan sesuatu (tangan di atas)."}
-            ]
-        };
 
-        // Populate other parts with dummy for demo
-        for(let i=2; i<=14; i++) {
-            allData[i] = allData[1].map(item => ({...item, k: item.k + " " + i}));
-        }
+<!-- ========================================================= -->
+<!-- PREVIEW MODAL -->
+<!-- ========================================================= -->
 
-        let state = {
-            currentPart: 1,
-            currentIndex: 0,
-            lives: 10,
-            userAnswers: new Array(35).fill(null),
-            currentOptions: []
-        };
+<div id="previewModal"
+     class="fixed inset-0
+            z-[100]
+            bg-slate-900/40
+            backdrop-blur-md
+            hidden
+            items-end
+            justify-center
+            p-4">
 
-        function toggleDropdown(e) {
-            e.stopPropagation();
-            const el = document.getElementById('partDropdown');
-            const isHidden = el.classList.contains('hidden');
-            
-            if(isHidden) {
-                el.classList.remove('hidden');
-                setTimeout(() => {
-                    el.classList.remove('scale-95', 'opacity-0');
-                    el.classList.add('scale-100', 'opacity-100');
-                }, 10);
-            } else {
-                closeDropdown();
+    <div id="modalBox"
+         class="bg-white
+                w-full
+                max-w-md
+                h-[80vh]
+                rounded-[3rem]
+                shadow-2xl
+                flex flex-col
+                overflow-hidden
+                translate-y-full
+                transition-transform duration-500"
+         onclick="event.stopPropagation()">
+
+
+        <div class="p-8
+                    flex
+                    justify-between
+                    items-center
+                    border-b
+                    border-slate-50">
+
+            <div>
+
+                <h2 class="font-extrabold
+                           text-slate-900
+                           text-xl">
+
+                    Koleksi Kanji
+
+                </h2>
+
+                <p id="modalSub"
+                   class="text-[10px]
+                          text-slate-400
+                          uppercase
+                          tracking-widest
+                          mt-1">
+
+                    Bagian 1
+
+                </p>
+
+            </div>
+
+
+            <button onclick="togglePreview()"
+                    class="w-10 h-10
+                           rounded-full
+                           bg-slate-50">
+
+                ✕
+
+            </button>
+
+        </div>
+
+
+        <div id="modalContent"
+             class="flex-1
+                    overflow-y-auto
+                    p-6 space-y-3
+                    custom-scroll">
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+/* ============================================================
+   SUPABASE
+============================================================ */
+
+const SUPABASE_URL =
+    "https://qtypsrxgxwbqhvzhckdw.supabase.co";
+
+const SUPABASE_KEY =
+    "sb_publishable_QStjT4xsn9Xq73oclGj-3Q_ludvWKTs";
+
+const supabaseClient =
+    supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+
+/* ============================================================
+   DATA KAMU
+============================================================ */
+
+/*
+   PENTING:
+
+   Tempelkan object allData milikmu di sini.
+
+   Contoh:
+
+   const allData = {
+       1: [
+           {
+               k: "残業",
+               r: "ざんぎょう",
+               m: "Lembur"
+           }
+       ],
+
+       2: [
+           ...
+       ]
+   };
+
+   Gunakan data 1-11 yang sudah kamu punya.
+*/
+
+
+const allData = {
+
+    1: [
+        { k:"残業", r:"ざんぎょう", m:"Lembur" },
+        { k:"残る", r:"のこる", m:"Tinggal, tersisa" },
+        { k:"残念", r:"ざんねん", m:"Disayangkan" },
+        { k:"残す", r:"のこす", m:"Meninggalkan, menyisakan" },
+        { k:"席", r:"せき", m:"Tempat duduk" }
+    ],
+
+    2: [
+        { k:"存在", r:"そんざい", m:"Eksistensi / Keberadaan" },
+        { k:"他", r:"ほか", m:"Yang lain" },
+        { k:"教師", r:"きょうし", m:"Guru" }
+    ],
+
+    3: [
+        { k:"合格", r:"ごうかく", m:"Lulus" },
+        { k:"必要", r:"ひつよう", m:"Perlu" },
+        { k:"正確", r:"せいかく", m:"Benar, akurat" }
+    ],
+
+    4: [
+        { k:"労働", r:"ろうどう", m:"Tenaga kerja" },
+        { k:"育つ", r:"そだつ", m:"Tumbuh" },
+        { k:"助ける", r:"たすける", m:"Membantu / Menolong" }
+    ],
+
+    5: [
+        { k:"両側", r:"りょうがわ", m:"Kedua sisi" },
+        { k:"事件", r:"じけん", m:"Peristiwa" },
+        { k:"確認", r:"かくにん", m:"Konfirmasi" }
+    ],
+
+    6: [
+        { k:"共通", r:"きょうつう", m:"Umum" },
+        { k:"活動", r:"かつどう", m:"Aktivitas" },
+        { k:"報告", r:"ほうこく", m:"Laporan" }
+    ],
+
+    7: [
+        { k:"容疑", r:"ようぎ", m:"Tersangka, kecurigaan" },
+        { k:"疑う", r:"うたがう", m:"Ragu" },
+        { k:"政府", r:"せいふ", m:"Pemerintah" }
+    ],
+
+    8: [
+        { k:"昨", r:"さく", m:"Terakhir" },
+        { k:"昨日", r:"きのう", m:"Kemarin" },
+        { k:"任せる", r:"まかせる", m:"Menyerahkan" }
+    ],
+
+    9: [
+        { k:"予定", r:"よてい", m:"Rencana" },
+        { k:"交通", r:"こうつう", m:"Transportasi" },
+        { k:"理解", r:"りかい", m:"Memahami" }
+    ],
+
+    10: [
+        { k:"石", r:"いし", m:"Batu" },
+        { k:"夫", r:"おっと", m:"Suami" },
+        { k:"夫婦", r:"ふうふ", m:"Suami istri" }
+    ],
+
+    11: [
+        { k:"飛行機", r:"ひこうき", m:"Pesawat" },
+        { k:"機会", r:"きかい", m:"Kesempatan" },
+        { k:"機械", r:"きかい", m:"Mesin" }
+    ]
+
+};
+
+
+/* ============================================================
+   STATE
+============================================================ */
+
+let currentUser = null;
+
+let currentPart = 1;
+
+let currentData = [];
+
+let currentIndex = 0;
+
+let flipped = false;
+
+let progressMap = {};
+
+
+/* ============================================================
+   AUTH MODE
+============================================================ */
+
+let authMode = "login";
+
+
+function showLogin() {
+
+    authMode = "login";
+
+    document
+        .getElementById("loginTab")
+        .className =
+        "flex-1 py-3 rounded-xl bg-white text-slate-900 font-bold text-sm shadow-sm";
+
+    document
+        .getElementById("registerTab")
+        .className =
+        "flex-1 py-3 rounded-xl text-slate-400 font-bold text-sm";
+
+    document
+        .getElementById("authButton")
+        .innerText = "Login";
+
+    document
+        .getElementById("passwordInput")
+        .autocomplete = "current-password";
+
+}
+
+
+function showRegister() {
+
+    authMode = "register";
+
+    document
+        .getElementById("registerTab")
+        .className =
+        "flex-1 py-3 rounded-xl bg-white text-slate-900 font-bold text-sm shadow-sm";
+
+    document
+        .getElementById("loginTab")
+        .className =
+        "flex-1 py-3 rounded-xl text-slate-400 font-bold text-sm";
+
+    document
+        .getElementById("authButton")
+        .innerText = "Buat Akun";
+
+    document
+        .getElementById("passwordInput")
+        .autocomplete = "new-password";
+
+}
+
+
+/* ============================================================
+   AUTH MESSAGE
+============================================================ */
+
+function authMessage(text, error = true) {
+
+    const box =
+        document.getElementById("authMessage");
+
+    box.innerText = text;
+
+    box.classList.remove(
+        "hidden",
+        "bg-red-50",
+        "text-red-500",
+        "bg-green-50",
+        "text-green-600"
+    );
+
+    if (error) {
+
+        box.classList.add(
+            "bg-red-50",
+            "text-red-500"
+        );
+
+    } else {
+
+        box.classList.add(
+            "bg-green-50",
+            "text-green-600"
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   LOGIN / REGISTER
+============================================================ */
+
+async function handleAuth(event) {
+
+    event.preventDefault();
+
+    const email =
+        document
+        .getElementById("emailInput")
+        .value
+        .trim();
+
+    const password =
+        document
+        .getElementById("passwordInput")
+        .value;
+
+    const button =
+        document.getElementById("authButton");
+
+    button.disabled = true;
+
+    button.innerText = "Memproses...";
+
+
+    try {
+
+        if (authMode === "register") {
+
+            const { data, error } =
+                await supabaseClient.auth.signUp({
+                    email,
+                    password
+                });
+
+            if (error)
+                throw error;
+
+
+            if (!data.session) {
+
+                authMessage(
+                    "Akun berhasil dibuat. Cek email untuk verifikasi.",
+                    false
+                );
+
+                button.disabled = false;
+                button.innerText = "Buat Akun";
+
+                return;
+
             }
+
+        } else {
+
+            const { error } =
+                await supabaseClient.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+            if (error)
+                throw error;
+
         }
 
-        function closeDropdown() {
-            const el = document.getElementById('partDropdown');
-            el.classList.add('scale-95', 'opacity-0');
-            el.classList.remove('scale-100', 'opacity-100');
-            setTimeout(() => el.classList.add('hidden'), 300);
-        }
+    } catch (error) {
 
-        function initDropdown() {
-            const list = document.getElementById('dropdownList');
-            list.innerHTML = '';
-            for(let i=1; i<=14; i++) {
-                const isActive = i === state.currentPart;
-                const btn = document.createElement('button');
-                btn.className = `w-full text-left px-6 py-4 rounded-2xl text-sm font-bold transition-all mb-1 ${isActive ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200' : 'text-slate-500 hover:bg-slate-50'}`;
-                btn.innerHTML = `<div class="flex justify-between items-center"><span>Bagian ${i}</span>${isActive ? '<span>✓</span>' : ''}</div>`;
-                btn.onclick = () => {
-                    state.currentPart = i;
-                    document.getElementById('currentPartTitle').innerText = `Bagian ${i}`;
-                    restartGame();
-                    closeDropdown();
-                };
-                list.appendChild(btn);
-            }
-        }
+        console.error(error);
 
-        function renderNumberGrid() {
-            const grid = document.getElementById('numberGrid');
-            grid.innerHTML = '';
-            state.userAnswers.forEach((ans, i) => {
-                const dot = document.createElement('div');
-                let colorClass = 'bg-slate-100 text-slate-400';
-                if(ans === 'correct') colorClass = 'bg-green-500 text-white';
-                if(ans === 'wrong') colorClass = 'bg-red-500 text-white';
-                
-                dot.className = `num-dot flex-shrink-0 ${colorClass} ${i === state.currentIndex ? 'dot-active' : ''}`;
-                dot.innerText = i + 1;
-                dot.onclick = () => {
-                    state.currentIndex = i;
-                    loadQuestion(true);
-                };
-                grid.appendChild(dot);
-            });
-            // Auto scroll grid
-            const activeDot = grid.children[state.currentIndex];
-            grid.scrollTo({ left: activeDot.offsetLeft - 100, behavior: 'smooth' });
-        }
+        authMessage(
+            error.message || "Terjadi kesalahan."
+        );
 
-        function loadQuestion(isNew) {
-            const data = allData[state.currentPart][state.currentIndex];
-            const qCard = document.getElementById('questionCard');
-            const qText = document.getElementById('kanjiQuestion');
-            
-            // Progress Bar
-            document.getElementById('progressBar').style.width = `${((state.currentIndex + 1) / 35) * 100}%`;
+    }
 
-            if(isNew) {
-                qText.style.opacity = 0;
-                qText.style.transform = 'scale(0.8)';
-                setTimeout(() => {
-                    qText.innerText = data.k;
-                    qText.style.opacity = 1;
-                    qText.style.transform = 'scale(1)';
-                    generateOptions(data);
-                }, 200);
-            }
 
-            updateUIState(data);
-            renderNumberGrid();
-        }
+    button.disabled = false;
 
-        function generateOptions(correctItem) {
-            let opts = [{ ...correctItem, isCorrect: true }];
-            let others = allData[state.currentPart]
-                .filter(i => i.k !== correctItem.k)
-                .sort(() => Math.random() - 0.5)
-                .slice(0, 3);
-            
-            opts.push(...others.map(o => ({ ...o, isCorrect: false })));
-            state.currentOptions = opts.sort(() => Math.random() - 0.5);
-            renderOptions();
-        }
+    button.innerText =
+        authMode === "login"
+            ? "Login"
+            : "Buat Akun";
 
-        function renderOptions() {
-            const container = document.getElementById('optionsContainer');
-            container.innerHTML = '';
-            
-            state.currentOptions.forEach(opt => {
-                const btn = document.createElement('button');
-                btn.className = "option-btn w-full p-6 glass-card rounded-[2rem] flex justify-between items-center text-left border-2 border-transparent shadow-sm hover:shadow-md";
-                
-                const isAnswered = state.userAnswers[state.currentIndex] !== null;
-                if(isAnswered) {
-                    if(opt.isCorrect) btn.classList.add('option-correct');
-                    if(opt.clicked && !opt.isCorrect) btn.classList.add('option-wrong');
+}
+
+
+/* ============================================================
+   CHECK SESSION
+============================================================ */
+
+async function checkSession() {
+
+    const { data } =
+        await supabaseClient
+        .auth
+        .getSession();
+
+    currentUser =
+        data.session
+            ? data.session.user
+            : null;
+
+
+    if (currentUser) {
+
+        await startApp();
+
+    } else {
+
+        showAuth();
+
+    }
+
+
+    supabaseClient
+        .auth
+        .onAuthStateChange(
+            async (event, session) => {
+
+                currentUser =
+                    session
+                        ? session.user
+                        : null;
+
+                if (currentUser) {
+
+                    await startApp();
+
+                } else {
+
+                    showAuth();
+
                 }
 
-                btn.innerHTML = `
-                    <div class="flex flex-col">
-                        <span class="text-lg font-bold text-slate-800">${opt.r}</span>
-                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">${opt.m}</span>
-                    </div>
-                `;
-
-                btn.onclick = () => handleAnswer(opt);
-                container.appendChild(btn);
-            });
-        }
-
-        function handleAnswer(opt) {
-            if(state.userAnswers[state.currentIndex] !== null) return;
-            
-            opt.clicked = true;
-            if(opt.isCorrect) {
-                state.userAnswers[state.currentIndex] = 'correct';
-                document.getElementById('questionCard').classList.add('animate-correct');
-                setTimeout(() => document.getElementById('questionCard').classList.remove('animate-correct'), 500);
-            } else {
-                state.userAnswers[state.currentIndex] = 'wrong';
-                state.lives--;
-                document.getElementById('livesText').innerText = state.lives;
             }
-            
-            loadQuestion(false);
-        }
+        );
 
-        function updateUIState(data) {
-            const badge = document.getElementById('statusBadge');
-            const exp = document.getElementById('explanationArea');
-            const ans = state.userAnswers[state.currentIndex];
+}
 
-            if(ans === null) {
-                badge.innerText = "Belum Dijawab";
-                badge.className = "mt-8 px-6 py-2 rounded-full bg-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-widest";
-                exp.classList.add('hidden');
-            } else {
-                const isC = ans === 'correct';
-                badge.innerText = isC ? "Luar Biasa!" : "Kurang Tepat";
-                badge.className = `mt-8 px-6 py-2 rounded-full ${isC ? 'bg-green-500 text-white' : 'bg-red-500 text-white'} text-[10px] font-bold uppercase tracking-widest`;
-                
-                document.getElementById('explanationText').innerText = data.e;
-                exp.classList.remove('hidden');
+
+/* ============================================================
+   SHOW AUTH
+============================================================ */
+
+function showAuth() {
+
+    document
+        .getElementById("loadingScreen")
+        .style.display = "none";
+
+    document
+        .getElementById("app")
+        .style.display = "none";
+
+    document
+        .getElementById("authScreen")
+        .classList.remove("hidden");
+
+    document
+        .getElementById("authScreen")
+        .classList.add("flex");
+
+}
+
+
+/* ============================================================
+   START APP
+============================================================ */
+
+async function startApp() {
+
+    document
+        .getElementById("loadingScreen")
+        .style.display = "none";
+
+    document
+        .getElementById("authScreen")
+        .classList.add("hidden");
+
+    document
+        .getElementById("authScreen")
+        .classList.remove("flex");
+
+    document
+        .getElementById("app")
+        .style.display = "flex";
+
+
+    await loadProgress();
+
+    currentPart = 1;
+
+    currentData =
+        [...(allData[1] || [])];
+
+    currentIndex = 0;
+
+    initDropdown();
+
+    render();
+
+    updateTotalProgress();
+
+}
+
+
+/* ============================================================
+   LOAD PROGRESS
+============================================================ */
+
+async function loadProgress() {
+
+    progressMap = {};
+
+    const { data, error } =
+        await supabaseClient
+        .from("card_progress")
+        .select("*")
+        .eq("user_id", currentUser.id);
+
+
+    if (error) {
+
+        console.error(
+            "Gagal mengambil progress:",
+            error
+        );
+
+        return;
+
+    }
+
+
+    for (const row of data || []) {
+
+        progressMap[row.card_id] = row;
+
+    }
+
+}
+
+
+/* ============================================================
+   CARD ID
+============================================================ */
+
+function getCardId(part, item) {
+
+    /*
+       Card ID dibuat dari nomor bagian
+       + kanji.
+
+       Contoh:
+
+       part1_残業
+       part1_残る
+       part2_存在
+    */
+
+    return `part${part}_${item.k}`;
+
+}
+
+
+/* ============================================================
+   IS MASTERED
+============================================================ */
+
+function isMastered(item) {
+
+    const id =
+        getCardId(currentPart, item);
+
+    return progressMap[id]?.status ===
+        "mastered";
+
+}
+
+
+/* ============================================================
+   SAVE PROGRESS
+============================================================ */
+
+async function saveProgress(item, status) {
+
+    if (!currentUser) return;
+
+
+    const cardId =
+        getCardId(currentPart, item);
+
+    const old =
+        progressMap[cardId];
+
+
+    const reviewCount =
+        (old?.review_count || 0) + 1;
+
+
+    const row = {
+
+        user_id: currentUser.id,
+
+        card_id: cardId,
+
+        part: currentPart,
+
+        status: status,
+
+        review_count: reviewCount,
+
+        updated_at:
+            new Date().toISOString()
+
+    };
+
+
+    const { data, error } =
+        await supabaseClient
+        .from("card_progress")
+        .upsert(
+            row,
+            {
+                onConflict:
+                    "user_id,card_id"
             }
-            renderOptions();
-        }
+        )
+        .select()
+        .single();
 
-        function nextQuestion() {
-            if(state.currentIndex < 34) {
-                state.currentIndex++;
-                loadQuestion(true);
-            }
-        }
 
-        function prevQuestion() {
-            if(state.currentIndex > 0) {
-                state.currentIndex--;
-                loadQuestion(true);
-            }
-        }
+    if (error) {
 
-        function restartGame() {
-            state.currentIndex = 0;
-            state.lives = 10;
-            state.userAnswers = new Array(35).fill(null);
-            document.getElementById('livesText').innerText = state.lives;
-            loadQuestion(true);
-        }
+        console.error(
+            "Gagal menyimpan:",
+            error
+        );
 
-        window.onload = () => {
-            initDropdown();
-            loadQuestion(true);
+        alert(
+            "Gagal menyimpan progres.\n\n" +
+            error.message
+        );
+
+        return;
+
+    }
+
+
+    progressMap[cardId] = data;
+
+    render();
+
+    updateTotalProgress();
+
+}
+
+
+/* ============================================================
+   TOGGLE MASTERED
+============================================================ */
+
+async function toggleMastered(event) {
+
+    event.stopPropagation();
+
+    const item =
+        currentData[currentIndex];
+
+    if (!item) return;
+
+
+    const mastered =
+        isMastered(item);
+
+
+    if (mastered) {
+
+        await saveProgress(
+            item,
+            "learning"
+        );
+
+    } else {
+
+        await saveProgress(
+            item,
+            "mastered"
+        );
+
+    }
+
+}
+
+
+/* ============================================================
+   PART DROPDOWN
+============================================================ */
+
+function initDropdown() {
+
+    const list =
+        document.getElementById(
+            "dropdownList"
+        );
+
+    list.innerHTML = "";
+
+
+    for (let i = 1; i <= 11; i++) {
+
+        const data =
+            allData[i] || [];
+
+        const mastered =
+            data.filter(item => {
+
+                const id =
+                    getCardId(i, item);
+
+                return progressMap[id]
+                    ?.status === "mastered";
+
+            }).length;
+
+
+        const btn =
+            document.createElement(
+                "button"
+            );
+
+
+        btn.className =
+            `w-full flex items-center
+             justify-between px-4 py-3.5
+             text-xs font-bold rounded-2xl
+             transition-all mb-1
+             ${i === currentPart
+                ? "active-part"
+                : "text-slate-500 hover:bg-slate-50"
+             }`;
+
+
+        btn.innerHTML = `
+
+            <span>
+                Bagian ${i}
+            </span>
+
+            <span class="text-[8px]
+                         px-1.5 py-0.5
+                         rounded-md
+                         ${mastered === data.length && data.length > 0
+                            ? "bg-green-100 text-green-600"
+                            : "bg-slate-100 text-slate-400"}">
+
+                ${mastered}/${data.length}
+
+            </span>
+
+        `;
+
+
+        btn.onclick = () => {
+
+            switchPart(i);
+
+            closeDropdown();
+
         };
 
-        document.addEventListener('click', closeDropdown);
-    </script>
+
+        list.appendChild(btn);
+
+    }
+
+}
+
+
+/* ============================================================
+   SWITCH PART
+============================================================ */
+
+function switchPart(n) {
+
+    currentPart = n;
+
+    currentData =
+        [...(allData[n] || [])];
+
+    currentIndex = 0;
+
+    document
+        .getElementById(
+            "currentPartTitle"
+        )
+        .innerText =
+        "Bagian " + n;
+
+    initDropdown();
+
+    render();
+
+}
+
+
+/* ============================================================
+   RENDER
+============================================================ */
+
+function render() {
+
+    if (!currentData.length) {
+
+        document
+            .getElementById(
+                "kanjiDisplay"
+            )
+            .innerText = "?";
+
+        return;
+
+    }
+
+
+    const item =
+        currentData[currentIndex];
+
+
+    document
+        .getElementById(
+            "kanjiDisplay"
+        )
+        .innerText = item.k;
+
+
+    document
+        .getElementById(
+            "readingDisplay"
+        )
+        .innerText = item.r;
+
+
+    document
+        .getElementById(
+            "meaningDisplay"
+        )
+        .innerText = item.m;
+
+
+    const mastered =
+        isMastered(item);
+
+
+    const button =
+        document.getElementById(
+            "masteredButton"
+        );
+
+
+    if (mastered) {
+
+        button.innerText =
+            "✓ Sudah Hafal";
+
+        button.className =
+            `flex-1 mx-3 h-14
+             bg-green-500
+             text-white
+             rounded-[1.5rem]
+             font-black text-sm
+             active:scale-95
+             transition`;
+
+    } else {
+
+        button.innerText =
+            "✓ Tandai Sudah Hafal";
+
+        button.className =
+            `flex-1 mx-3 h-14
+             bg-slate-900
+             text-white
+             rounded-[1.5rem]
+             font-black text-sm
+             active:scale-95
+             transition`;
+
+    }
+
+
+    const masteredCount =
+        currentData.filter(
+            item => isMastered(item)
+        ).length;
+
+
+    const percentage =
+        currentData.length
+            ? Math.round(
+                masteredCount /
+                currentData.length *
+                100
+            )
+            : 0;
+
+
+    document
+        .getElementById(
+            "counterText"
+        )
+        .innerText =
+        `${masteredCount} / ${currentData.length}`;
+
+
+    document
+        .getElementById(
+            "percentageText"
+        )
+        .innerText =
+        `${percentage}%`;
+
+
+    document
+        .getElementById(
+            "progressBar"
+        )
+        .style.width =
+        `${percentage}%`;
+
+
+    resetFlip();
+
+}
+
+
+/* ============================================================
+   FLIP
+============================================================ */
+
+function flipCard() {
+
+    flipped = !flipped;
+
+    document
+        .getElementById(
+            "cardInner"
+        )
+        .classList.toggle(
+            "rotate-y-180",
+            flipped
+        );
+
+}
+
+
+/* ============================================================
+   RESET FLIP
+============================================================ */
+
+function resetFlip() {
+
+    flipped = false;
+
+    document
+        .getElementById(
+            "cardInner"
+        )
+        .classList.remove(
+            "rotate-y-180"
+        );
+
+}
+
+
+/* ============================================================
+   NEXT
+============================================================ */
+
+function nextCard() {
+
+    if (!currentData.length)
+        return;
+
+    currentIndex =
+        (currentIndex + 1)
+        % currentData.length;
+
+    render();
+
+}
+
+
+/* ============================================================
+   PREVIOUS
+============================================================ */
+
+function prevCard() {
+
+    if (!currentData.length)
+        return;
+
+    currentIndex =
+        (currentIndex - 1 +
+         currentData.length)
+        % currentData.length;
+
+    render();
+
+}
+
+
+/* ============================================================
+   SHUFFLE
+============================================================ */
+
+function shuffleCurrentPart() {
+
+    if (currentData.length <= 1)
+        return;
+
+
+    const card =
+        document.getElementById(
+            "flashcard"
+        );
+
+
+    card.classList.add(
+        "animate-shuffle"
+    );
+
+
+    setTimeout(() => {
+
+        card.classList.remove(
+            "animate-shuffle"
+        );
+
+    }, 400);
+
+
+    for (
+        let i = currentData.length - 1;
+        i > 0;
+        i--
+    ) {
+
+        const j =
+            Math.floor(
+                Math.random() * (i + 1)
+            );
+
+
+        [
+            currentData[i],
+            currentData[j]
+        ] =
+        [
+            currentData[j],
+            currentData[i]
+        ];
+
+    }
+
+
+    currentIndex = 0;
+
+    render();
+
+}
+
+
+/* ============================================================
+   TOTAL PROGRESS
+============================================================ */
+
+function updateTotalProgress() {
+
+    let total = 0;
+
+    let mastered = 0;
+
+
+    for (
+        let part = 1;
+        part <= 11;
+        part++
+    ) {
+
+        const data =
+            allData[part] || [];
+
+
+        total += data.length;
+
+
+        for (const item of data) {
+
+            const id =
+                getCardId(part, item);
+
+
+            if (
+                progressMap[id]
+                ?.status === "mastered"
+            ) {
+
+                mastered++;
+
+            }
+
+        }
+
+    }
+
+
+    const percentage =
+        total
+            ? Math.round(
+                mastered /
+                total *
+                100
+            )
+            : 0;
+
+
+    document
+        .getElementById(
+            "totalProgressText"
+        )
+        .innerText =
+        `${percentage}%`;
+
+
+    document
+        .getElementById(
+            "totalProgressBar"
+        )
+        .style.width =
+        `${percentage}%`;
+
+}
+
+
+/* ============================================================
+   DROPDOWN
+============================================================ */
+
+function toggleDropdown(e) {
+
+    e.stopPropagation();
+
+    const dd =
+        document.getElementById(
+            "partDropdown"
+        );
+
+    const arrow =
+        document.getElementById(
+            "dropdownArrow"
+        );
+
+
+    if (dd.classList.contains("hidden")) {
+
+        dd.classList.remove("hidden");
+
+
+        setTimeout(() => {
+
+            dd.classList.replace(
+                "opacity-0",
+                "opacity-100"
+            );
+
+            dd.classList.replace(
+                "-translate-y-4",
+                "translate-y-0"
+            );
+
+            arrow.style.transform =
+                "rotate(180deg)";
+
+        }, 10);
+
+    } else {
+
+        closeDropdown();
+
+    }
+
+}
+
+
+function closeDropdown() {
+
+    const dd =
+        document.getElementById(
+            "partDropdown"
+        );
+
+    const arrow =
+        document.getElementById(
+            "dropdownArrow"
+        );
+
+
+    if (dd.classList.contains("hidden"))
+        return;
+
+
+    dd.classList.replace(
+        "opacity-100",
+        "opacity-0"
+    );
+
+    dd.classList.replace(
+        "translate-y-0",
+        "-translate-y-4"
+    );
+
+    arrow.style.transform =
+        "rotate(0deg)";
+
+
+    setTimeout(() => {
+
+        dd.classList.add("hidden");
+
+    }, 300);
+
+}
+
+
+/* ============================================================
+   PREVIEW
+============================================================ */
+
+function togglePreview() {
+
+    const modal =
+        document.getElementById(
+            "previewModal"
+        );
+
+    const box =
+        document.getElementById(
+            "modalBox"
+        );
+
+
+    if (modal.classList.contains("hidden")) {
+
+        renderPreview();
+
+
+        modal.classList.remove(
+            "hidden"
+        );
+
+        modal.classList.add(
+            "flex"
+        );
+
+
+        setTimeout(() => {
+
+            box.classList.replace(
+                "translate-y-full",
+                "translate-y-0"
+            );
+
+        }, 10);
+
+    } else {
+
+        box.classList.replace(
+            "translate-y-0",
+            "translate-y-full"
+        );
+
+
+        setTimeout(() => {
+
+            modal.classList.add(
+                "hidden"
+            );
+
+            modal.classList.remove(
+                "flex"
+            );
+
+        }, 500);
+
+    }
+
+}
+
+
+/* ============================================================
+   PREVIEW LIST
+============================================================ */
+
+function renderPreview() {
+
+    const content =
+        document.getElementById(
+            "modalContent"
+        );
+
+
+    document
+        .getElementById(
+            "modalSub"
+        )
+        .innerText =
+        `Bagian ${currentPart} • ${currentData.length} Item`;
+
+
+    content.innerHTML =
+        currentData.map(
+            (item, idx) => {
+
+                const mastered =
+                    isMastered(item);
+
+
+                return `
+
+                    <div
+                        onclick="jumpTo(${idx})"
+                        class="
+                            flex
+                            items-center
+                            justify-between
+                            p-5
+                            rounded-[2rem]
+                            cursor-pointer
+                            border-2
+                            transition-all
+                            ${mastered
+                                ? "mastered"
+                                : "bg-white border-slate-50"
+                            }
+                        ">
+
+                        <div class="flex
+                                    items-center
+                                    gap-5">
+
+                            <span class="
+                                text-3xl
+                                text-slate-900
+                            ">
+
+                                ${item.k}
+
+                            </span>
+
+
+                            <div>
+
+                                <span class="
+                                    block
+                                    text-xs
+                                    font-black
+                                    text-slate-800
+                                ">
+
+                                    ${item.m}
+
+                                </span>
+
+
+                                <span class="
+                                    block
+                                    text-[10px]
+                                    font-bold
+                                    text-slate-400
+                                    mt-1
+                                ">
+
+                                    ${item.r}
+
+                                </span>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="text-lg">
+
+                            ${mastered
+                                ? "✓"
+                                : "○"
+                            }
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            }
+        ).join("");
+
+}
+
+
+/* ============================================================
+   JUMP
+============================================================ */
+
+function jumpTo(idx) {
+
+    currentIndex = idx;
+
+    render();
+
+    togglePreview();
+
+}
+
+
+/* ============================================================
+   LOGOUT
+============================================================ */
+
+async function logout() {
+
+    const yes =
+        confirm(
+            "Yakin ingin keluar?"
+        );
+
+
+    if (!yes)
+        return;
+
+
+    await supabaseClient
+        .auth
+        .signOut();
+
+}
+
+
+/* ============================================================
+   START
+============================================================ */
+
+window.addEventListener(
+    "DOMContentLoaded",
+    () => {
+
+        checkSession();
+
+    }
+);
+
+</script>
+
 </body>
 </html>
